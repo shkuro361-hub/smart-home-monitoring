@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Телеметрія реального часу</title>
+    <style>
+        body { font-family: sans-serif; background: #020617; color: #f8fafc; padding: 40px; }
+        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 30px; }
+        .card { background: #0f172a; padding: 30px; border-radius: 12px; border: 1px solid #1e293b; text-align: center; }
+        .value { font-size: 3em; font-weight: bold; color: #5eead4; margin: 10px 0; }
+        .alarm { color: #ef4444 !important; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.4; } }
+        .back { color: #5eead4; text-decoration: none; font-weight: bold; }
+        ul { list-style-type: none; padding: 0; background: #0f172a; border-radius: 8px; border: 1px solid #1e293b; max-height: 250px; overflow-y: auto; }
+        li { padding: 12px 20px; border-bottom: 1px solid #1e293b; font-family: monospace; color: #cbd5e1; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back">← На головну</a>
+    <h2>Телеметрія системи та записи в БД (REST API)</h2>
+    <p id="clock">Завантаження логів...</p>
+    <div class="grid">
+        <div class="card">
+            <h3>Температура повітря</h3>
+            <div class="value" id="temp_val">-- °C</div>
+        </div>
+        <div class="card">
+            <h3>Вологість приміщення</h3>
+            <div class="value" id="hum_val">-- %</div>
+        </div>
+        <div class="card">
+            <h3>Контур безпеки</h3>
+            <div class="value" id="motion_val">--</div>
+        </div>
+    </div>
+    <h3 style="margin-top: 40px;">Останні записи з таблиці логів телеметрії (SQLite):</h3>
+    <ul id="log-list"></ul>
+    <script>
+        function updateSystem() {
+            fetch('/api/telemetry/update', { method: 'POST' })
+                .then(res => res.json())
+                .then(updateRes => {
+                    document.getElementById('temp_val').innerText = updateRes.data.temperature + " °C";
+                    document.getElementById('hum_val').innerText = updateRes.data.humidity + " %";
+                    const mBox = document.getElementById('motion_val');
+                    if(updateRes.data.motion_alert === 1.0) {
+                        mBox.innerText = "ТРИВОГА";
+                        mBox.className = "value alarm";
+                    } else {
+                        mBox.innerText = "СПОКІЙНО";
+                        mBox.className = "value";
+                        mBox.style.color = "#5eead4";
+                    }
+                    return fetch('/api/telemetry/history');
+                })
+                .then(res => res.json())
+                .then(historyData => {
+                    const list = document.getElementById('log-list');
+                    list.innerHTML = historyData.map(h => `
+                        <li>[${h.timestamp}] Запис #${h.id}: Пристрій "${h.device}" (${h.room}) зафіксував показник -> <strong>${h.value}</strong></li>
+                    `).join('');
+                    document.getElementById('clock').innerText = "Стан оновлено автоматично. Останній запис транзакції: " + historyData[0].timestamp;
+                });
+        }
+        setInterval(updateSystem, 3000);
+        updateSystem();
+    </script>
+</body>
+</html>

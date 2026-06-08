@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>IoT Пристрої</title>
+    <style>
+        body { font-family: sans-serif; background: #020617; color: white; padding: 40px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 25px; background: #0f172a; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 16px; border: 1px solid #1e293b; text-align: left; }
+        th { background: #1e293b; color: #5eead4; }
+        .back { color: #5eead4; text-decoration: none; display: inline-block; margin-bottom: 20px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <a href="/" class="back">← На головну</a>
+    <h2>Підключені IoT компоненти (Реляційна таблиця: devices)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID пристрою</th>
+                <th>Назва компонента</th>
+                <th>Категорія вимірювання</th>
+                <th>Локація (Кімната)</th>
+                <th>Мережевий статус</th>
+            </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+    </table>
+    <script>
+        fetch('/api/devices')
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('table-body');
+                tbody.innerHTML = data.map(d => `
+                    <tr>
+                        <td>${d.id}</td>
+                        <td><strong>${d.name}</strong></td>
+                        <td>${d.category}</td>
+                        <td>${d.room}</td>
+                        <td style="color: #22c55e; font-weight: bold;">● ${d.status}</td>
+                    </tr>
+                `).join('');
+            });
+    </script>
+</body>
+</html>
